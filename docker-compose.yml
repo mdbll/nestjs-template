@@ -1,0 +1,32 @@
+services:
+  # api:
+  #   build:
+  #     context: .
+  #     dockerfile: Dockerfile
+  #   container_name: nest_api
+  #   ports:
+  #     - '3000:3000'
+  #   env_file:
+  #     - .env.development
+  #   depends_on:
+  #     - db
+  #   volumes:
+  #     - .:/app
+  #     - /app/node_modules
+  #   command: npm run start:dev
+
+  db:
+    image: postgres:15
+    container_name: postgres_db
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: nest
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
+volumes:
+  db_data:

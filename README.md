@@ -1,98 +1,160 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Template Backend NestJS — Guide Essentiel
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+> Ce README couvre uniquement l’essentiel pour démarrer vite : installation, variables d’env, scripts NPM, base de données/Prisma, lancement local, Swagger et génération via Nest CLI.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+---
 
-## Description
-
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
-
-## Project setup
-
+## 1) Installation
 ```bash
-$ npm install
+# Cloner le projet
+git clone <URL_DU_REPO>
+cd <NOM_DU_PROJET>
+
+# Installer les dépendances
+npm ci
+
+# Dupliquer l’environnement (adapter selon votre machine)
+cp .env.example .env.development
 ```
 
-## Compile and run the project
+> Le projet charge `.env.<NODE_ENV>` (ex: `.env.development`).
 
-```bash
-# development
-$ npm run start
+---
 
-# watch mode
-$ npm run start:dev
+## 2) Variables d’environnement (minimal)
+Créer/éditer **.env.development** :
+```ini
+NODE_ENV=development
+PORT=3000
 
-# production mode
-$ npm run start:prod
+# PostgreSQL (démarré via docker-compose)
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/app_db
+
+# JWT
+JWT_ACCESS_SECRET=dev_access_secret
+JWT_REFRESH_SECRET=dev_refresh_secret
+JWT_ACCESS_EXPIRES=15m
+JWT_REFRESH_EXPIRES=7d
+
+# Mailing (dev: Mailtrap recommandé)
+MAIL_HOST=smtp.mailtrap.io
+MAIL_PORT=2525
+MAIL_USER=
+MAIL_PASS=
+MAIL_FROM="Template API <noreply@local.dev>"
 ```
 
-## Run tests
+> Adaptez `DATABASE_URL` et le bloc Mail si besoin.
 
-```bash
-# unit tests
-$ npm run test
+---
 
-# e2e tests
-$ npm run test:e2e
+## 3) Scripts NPM utiles
+Ajoutez dans `package.json` si absent (notamment `start:db`) :
+```json
+{
+  "scripts": {
+    "start": "nest start",
+    "start:dev": "NODE_ENV=development nest start --watch",
+    "build": "nest build",
+    "start:prod": "NODE_ENV=prod node dist/main.js",
 
-# test coverage
-$ npm run test:cov
+    "start:db": "docker compose up --build -d", // ⬅️ démarre la DB (docker-compose)
+    "stop:db": "docker compose down",
+
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:deploy": "prisma migrate deploy",
+    "prisma:reset": "prisma migrate reset",
+    "prisma:studio": "prisma studio"
+  }
+}
 ```
 
-## Deployment
+---
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
+## 4) Base de données & Prisma
+### a) Démarrer la base locale (docker-compose)
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+npm run start:db
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+### b) Générer le client Prisma
+```bash
+npx prisma generate
+```
 
-## Resources
+### c) Créer une migration (après modification de `prisma/schema.prisma`)
+```bash
+npx prisma format
+npx prisma migrate dev --name <nom_migration>
+```
 
-Check out a few resources that may come in handy when working with NestJS:
+### d) Appliquer les migrations existantes (après `git pull`)
+```bash
+npx prisma migrate dev
+```
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+### e) Reset complet de la DB (⚠️ supprime les données locales)
+```bash
+npx prisma migrate reset
+```
 
-## Support
+### f) Inspecter la DB
+```bash
+npx prisma studio
+```
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+---
 
-## Stay in touch
+## 5) Lancer l’API en local
+```bash
+# 1) Démarrer la DB	npm run start:db
+# 2) Appliquer les migrations	npx prisma migrate dev
+# 3) Lancer l’API	npm run start:dev
+```
+API dispo sur **http://localhost:3000**.
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+---
 
-## License
+## 6) Accéder à la doc (Swagger)
+- Ouvrir **http://localhost:3000/docs**
+- Cliquer sur **Authorize** et coller un **Bearer Token** si requis
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+---
+
+## 7) Génération avec Nest CLI
+```bash
+# Module
+npx nest g module users
+
+# Service
+npx nest g service users
+
+# Controller
+npx nest g controller users --no-spec
+
+# Ressource complète (module + service + controller + DTOs CRUD)
+npx nest g resource users
+```
+
+---
+
+## 8) Quick Start (copier/coller)
+```bash
+git clone <URL> && cd <PROJET>
+npm ci
+cp .env.development.example .env.development
+npm run start:db
+npx prisma generate
+npx prisma migrate dev
+npm run start:dev
+# docs → http://localhost:3000/docs
+```
+
+---
+
+### Notes
+- Si la DB ne démarre pas : `docker compose logs -f`
+- Si Prisma râle : vérifiez `DATABASE_URL` et relancez `npx prisma generate`
+- Si Swagger ne s’ouvre pas : vérifiez que l’API écoute bien sur `PORT` indiqué
+
